@@ -69,16 +69,38 @@
                     Start-Service -Name $service
                     Write-Host "Server started" -ForegroundColor Green
                 }
-                "6" {
-                    Get-Service -Name $service | Out-Null
-                    if ((Read-Host "Type D to delete the server service") -eq "D") {
-                        Stop-Service -Name $service -Force
-                        sc.exe delete $service | Out-Host
-                        if ($LASTEXITCODE -ne 0) { throw "Delete failed (code $LASTEXITCODE)" }
-                        Write-Host "Server service deleted" -ForegroundColor Yellow
+                              "6" {
+                    $svc = Get-Service -Name $service -ErrorAction SilentlyContinue
+                    if (-not $svc) {
+                        Write-Host "Server is not installed, nothing to delete" -ForegroundColor Yellow
+                    }
+                    elseif ((Read-Host "Type D to delete the server service") -ne "D") {
+                        Write-Host "Cancelled, server was NOT deleted" -ForegroundColor Yellow
                     }
                     else {
-                        Write-Host "Cancelled"
+                        try {
+                            if ($svc.Status -ne "Stopped") {
+                                Write-Host "Server is running, stopping it..."
+                                Stop-Service -Name $service -Force
+                                Write-Host "Server stopped"
+                            }
+                            sc.exe delete $service | Out-Null
+                            $code = $LASTEXITCODE
+                            Start-Sleep -Seconds 2
+
+                            if (-not (Get-Service -Name $service -ErrorAction SilentlyContinue)) {
+                                Write-Host "SUCCESS: Server deleted" -ForegroundColor Green
+                            }
+                            elseif ($code -eq 0 -or $code -eq 1072) {
+                                Write-Host "PENDING: Server marked for deletion. Close the Services window or restart the PC" -ForegroundColor Yellow
+                            }
+                            else {
+                                Write-Host "FAILED: Server was NOT deleted (code $code)" -ForegroundColor Red
+                            }
+                        }
+                        catch {
+                            Write-Host "FAILED: Server was NOT deleted. $_" -ForegroundColor Red
+                        }
                     }
                 }
                 "0" { Write-Host "Bye" }
