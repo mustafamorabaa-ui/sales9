@@ -23,6 +23,7 @@
         Write-Host "3- Stop Server"
         Write-Host "4- Add Port"
         Write-Host "5- Start Server"
+        Write-Host "6- Delete Server"
         Write-Host "0- Exit"
 
         $choice = Read-Host "Choose a number"
@@ -67,6 +68,18 @@
                 "5" {
                     Start-Service -Name $service
                     Write-Host "Server started" -ForegroundColor Green
+                }
+                "6" {
+                    Get-Service -Name $service | Out-Null
+                    if ((Read-Host "Type DELETE to remove the server service") -ceq "DELETE") {
+                        Stop-Service -Name $service -Force
+                        sc.exe delete $service | Out-Host
+                        if ($LASTEXITCODE -ne 0) { throw "Delete failed (code $LASTEXITCODE)" }
+                        Write-Host "Server service deleted" -ForegroundColor Yellow
+                    }
+                    else {
+                        Write-Host "Cancelled"
+                    }
                 }
                 "0" { Write-Host "Bye" }
                 default { Write-Host "Wrong choice" -ForegroundColor Yellow }
