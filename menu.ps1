@@ -71,7 +71,7 @@
                 }
                 "6" {
                     Get-Service -Name $service | Out-Null
-                    if ((Read-Host "Type DELETE to remove the server service") -ceq "DELETE") {
+                    if ((Read-Host "Type D to delete the server service") -eq "D") {
                         Stop-Service -Name $service -Force
                         sc.exe delete $service | Out-Host
                         if ($LASTEXITCODE -ne 0) { throw "Delete failed (code $LASTEXITCODE)" }
